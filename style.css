@@ -8,6 +8,8 @@
     --border-color: #000000;
     --primary-yellow: #ffc933;
     --mint-color: #6ee7b7;
+    --live-green: #4ade80;
+    --pause-orange: #f97316;
     --red-color: #ef4444;
     --box-bg: #ffffff;
     --shadow-size: 6px;
@@ -57,6 +59,50 @@ body {
     border-radius: var(--radius); 
 }
 
+/* --- BAR TANGGAL & JAM REAL-TIME --- */
+.datetime-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background-color: var(--box-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    box-shadow: 3px 3px 0px var(--border-color);
+    padding: 8px 14px;
+    margin-bottom: 18px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: var(--text-color);
+}
+.datetime-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.datetime-bar .dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+}
+.datetime-time {
+    background-color: #0f172a;
+    color: var(--live-green);
+    border: 2px solid var(--border-color);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+}
+.live-pulse {
+    animation: pulseLive 1.5s ease-in-out infinite;
+}
+@keyframes pulseLive {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
 /* --- HEADER & TOMBOL TEMA --- */
 .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom: 25px; width: 100%; }
 .header-left { display: flex; align-items: center; gap: 15px; }
@@ -86,6 +132,7 @@ body {
 .terminal-header { background-color: #1e293b; padding: 12px 18px; display: flex; align-items: center; border-bottom: 2px solid var(--border-color); gap: 8px; }
 .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #000; display: inline-block; }
 .dot-red { background-color: #ff5f56; } .dot-yellow { background-color: #ffbd2e; } .dot-green { background-color: #27c93f; }
+.dot-off { background-color: #94a3b8; }
 .terminal-title { color: #f8fafc !important; font-size: 0.9rem; font-weight: bold; margin-left: 5px; }
 .terminal-body { padding: 20px; color: #f1f5f9 !important; font-size: 0.9rem; line-height: 1.8; min-height: 160px; }
 .terminal-line { margin-bottom: 6px; color: #f1f5f9 !important; }
@@ -107,6 +154,231 @@ body {
 /* --- MINT BOX --- */
 .mint-box { background-color: var(--mint-color); color: #000000; text-align: center; padding: 15px; font-size: 1.1rem; font-weight: bold; border: var(--border-thick) solid var(--border-color); border-radius: var(--radius); box-shadow: var(--shadow); }
 
+/* --- WIDGET RADIO FM (DI BAWAH MINT BOX) --- */
+.radio-box {
+    border: var(--border-thick) solid var(--border-color);
+    border-radius: var(--radius);
+    background-color: var(--box-bg);
+    box-shadow: var(--shadow);
+    margin-top: 24px;
+    margin-bottom: 0;
+    overflow: hidden;
+}
+.radio-header {
+    background-color: var(--border-color);
+    color: var(--card-bg);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+.radio-header-left,
+.radio-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.radio-header .dot {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+.radio-mode-tag {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: var(--primary-yellow);
+    color: #000000;
+    border: 1px solid #000000;
+    letter-spacing: 0.4px;
+}
+.radio-status-badge {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--card-bg);
+    letter-spacing: 0.5px;
+}
+.radio-body {
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.radio-screen {
+    background-color: #0f172a;
+    color: #f8fafc;
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.radio-info {
+    min-width: 0;
+    flex: 1;
+}
+.radio-station-name {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--live-green);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.radio-station-subtitle {
+    font-size: 0.75rem;
+    color: #cbd5e1;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.eq-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 22px;
+    flex-shrink: 0;
+}
+.eq-bar {
+    width: 4px;
+    height: 5px;
+    background-color: #475569;
+    border-radius: 2px;
+    transition: background-color 0.2s ease;
+}
+.radio-box.is-playing .eq-bar {
+    background-color: var(--live-green);
+    animation: eqBounce 0.8s ease-in-out infinite;
+}
+.radio-box.is-playing .eq-bar:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.65s; }
+.radio-box.is-playing .eq-bar:nth-child(3) { animation-delay: 0.4s; animation-duration: 0.9s; }
+.radio-box.is-playing .eq-bar:nth-child(4) { animation-delay: 0.15s; animation-duration: 0.75s; }
+@keyframes eqBounce {
+    0%, 100% { height: 5px; }
+    50% { height: 22px; }
+}
+.radio-select {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.radio-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.radio-btn {
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px var(--border-color);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease;
+}
+.radio-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px var(--border-color);
+}
+.radio-btn-nav {
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.radio-btn-main {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background-color: var(--primary-yellow);
+    color: #000000;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+}
+.radio-btn-main.is-loading {
+    background-color: var(--primary-yellow);
+    color: #000000;
+    opacity: 0.88;
+}
+.radio-btn-main.is-playing {
+    background-color: var(--live-green);
+    color: #000000;
+}
+.pause-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+.pause-bars span {
+    width: 5px;
+    height: 13px;
+    background-color: var(--pause-orange);
+    border: 1.5px solid #000000;
+    border-radius: 1px;
+    display: inline-block;
+}
+.radio-volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: bold;
+}
+.radio-volume-label {
+    flex-shrink: 0;
+}
+.radio-volume-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    background-color: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+}
+.radio-volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background-color: var(--mint-color);
+    border: 2px solid var(--border-color);
+    border-radius: 3px;
+    cursor: pointer;
+}
+.radio-volume-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background-color: var(--mint-color);
+    border: 2px solid var(--border-color);
+    border-radius: 3px;
+    cursor: pointer;
+}
+.radio-volume-value {
+    width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
 /* --- FOOTER TERPISAH --- */
 .footer-container { margin-top: 40px; display: flex; justify-content: center; width: 100%; }
 .footer-box { background-color: var(--card-bg); color: var(--text-color); border: 4px solid var(--border-color); box-shadow: 8px 8px 0px var(--border-color); padding: 15px 35px; font-size: 0.95rem; font-weight: bold; text-align: center; line-height: 1.6; }
@@ -116,8 +388,8 @@ body {
 /* ========================================================= */
 #toast-notification { 
     position: fixed; 
-    bottom: -250px; /* Jarak dibuat sangat jauh ke bawah agar tenggelam sempurna */
-    opacity: 0;     /* Tambahan opacity agar tidak terlihat sama sekali */
+    bottom: -250px;
+    opacity: 0;
     visibility: hidden;
     left: 50%; 
     transform: translateX(-50%); 
@@ -142,6 +414,7 @@ body {
 /* --- MEDIA QUERIES (Tablet & Handphone) --- */
 @media screen and (max-width: 768px) {
     .payment-card { max-width: 500px; padding: 25px; }
+    .datetime-bar { font-size: 0.8rem; padding: 7px 12px; }
     .header h1 { font-size: 1.2rem; }
     .qris-image { max-width: 250px; }
     .terminal-body { font-size: 0.85rem; min-height: 150px; }
@@ -152,6 +425,7 @@ body {
 @media screen and (max-width: 480px) {
     body { padding: 30px 15px; }
     .payment-card { padding: 20px; border-width: 3px; box-shadow: 6px 6px 0px var(--border-color); }
+    .datetime-bar { font-size: 0.72rem; padding: 6px 10px; margin-bottom: 14px; justify-content: center; box-shadow: 2px 2px 0px var(--border-color); }
     .header { padding-bottom: 10px; margin-bottom: 20px; }
     .header-left { gap: 10px; }
     .red-box { width: 16px; height: 16px; }
@@ -173,6 +447,16 @@ body {
     .thank-you-plain p { font-size: 0.85rem; }
     .mint-box { padding: 12px; font-size: 0.95rem; border-width: 2px; box-shadow: 4px 4px 0px #000000; }
     
+    .radio-box { margin-top: 18px; margin-bottom: 0; border-width: 2px; box-shadow: 4px 4px 0px var(--border-color); }
+    .radio-header { padding: 7px 10px; font-size: 0.76rem; }
+    .radio-mode-tag { font-size: 0.62rem; }
+    .radio-status-badge { font-size: 0.65rem; }
+    .radio-body { padding: 12px; gap: 10px; }
+    .radio-station-name { font-size: 0.84rem; }
+    .radio-station-subtitle, .radio-select, .radio-btn-nav { font-size: 0.75rem; }
+    .radio-btn-main { font-size: 0.8rem; padding: 9px 10px; }
+    .radio-btn-nav { padding: 9px 10px; }
+
     .footer-container { margin-top: 25px; }
     .footer-box { padding: 12px 25px; font-size: 0.8rem; border-width: 3px; box-shadow: 5px 5px 0px var(--border-color); }
     #toast-notification { border-width: 2px; box-shadow: 4px 4px 0px var(--border-color); }
