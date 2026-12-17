@@ -10,6 +10,15 @@
 
     <!-- KOTAK UTAMA (PAYMENT CARD) -->
     <div class="payment-card">
+        <!-- Bar Tanggal & Jam Real-Time (Dengan Detik) -->
+        <div class="datetime-bar">
+            <span class="datetime-date">
+                <span class="dot dot-green live-pulse"></span>
+                <span id="live-date">-- -- ----</span>
+            </span>
+            <span class="datetime-time" id="live-time">--:--:-- WIB</span>
+        </div>
+
         <!-- Bagian Header -->
         <div class="header">
             <div class="header-left">
@@ -69,6 +78,54 @@
         <div class="mint-box">
             SATU <b>QRIS</b> UNTUK SEMUA
         </div>
+
+        <!-- Widget Radio FM Streaming (Di bawah SATU QRIS UNTUK SEMUA) -->
+        <div class="radio-box" id="radio-box">
+            <div class="radio-header">
+                <div class="radio-header-left">
+                    <span class="dot dot-off" id="radio-status-dot"></span>
+                    <span class="radio-title">RADIO_FM</span>
+                </div>
+                <div class="radio-header-right">
+                    <span class="radio-mode-tag" id="radio-mode-tag">DIRECT</span>
+                    <span class="radio-status-badge" id="radio-status-text">OFFLINE</span>
+                </div>
+            </div>
+
+            <div class="radio-body">
+                <div class="radio-screen">
+                    <div class="radio-info">
+                        <div class="radio-station-name" id="radio-station-name">Gen FM 98.7</div>
+                        <div class="radio-station-subtitle" id="radio-station-subtitle">Hits &amp; Pop • HLS</div>
+                    </div>
+                    <div class="eq-bars" aria-hidden="true">
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                    </div>
+                </div>
+
+                <!-- Pilihan Stasiun (otomatis disinkronkan dengan bot.js jika proxy aktif) -->
+                <select id="radio-select" class="radio-select" aria-label="Pilih Stasiun Radio"></select>
+
+                <!-- Tombol Kontrol -->
+                <div class="radio-controls">
+                    <button type="button" class="radio-btn radio-btn-nav" id="radio-prev" title="Stasiun Sebelumnya">&lt;&lt;</button>
+                    <button type="button" class="radio-btn radio-btn-main" id="radio-toggle">▶ PLAY</button>
+                    <button type="button" class="radio-btn radio-btn-nav" id="radio-next" title="Stasiun Berikutnya">&gt;&gt;</button>
+                </div>
+
+                <!-- Kontrol Volume -->
+                <div class="radio-volume-row">
+                    <span class="radio-volume-label">VOL</span>
+                    <input type="range" id="radio-volume" class="radio-volume-slider" min="0" max="100" value="80" aria-label="Volume Radio">
+                    <span class="radio-volume-value" id="radio-volume-label">80%</span>
+                </div>
+            </div>
+
+            <audio id="radio-audio" preload="none" playsinline></audio>
+        </div>
     </div> 
     <!-- AKHIR KOTAK UTAMA -->
 
@@ -89,6 +146,8 @@
         </div>
     </div>
 
+    <!-- Library HLS.js untuk memutar stream .m3u8 (Gen FM 98.7) di Chrome/Android -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
     <!-- Menghubungkan file JavaScript -->
     <script src="script.js"></script>
 </body>
