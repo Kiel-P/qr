@@ -184,23 +184,47 @@ body {
 .radio-header .dot {
     width: 11px;
     height: 11px;
+    border: 1.5px solid var(--card-bg);
     flex-shrink: 0;
+}
+.radio-header .dot-green {
+    background-color: #22c55e;
+}
+.radio-header .dot-red {
+    background-color: var(--red-color);
+}
+.radio-header .dot-yellow {
+    background-color: var(--primary-yellow);
 }
 .radio-mode-tag {
     font-size: 0.68rem;
     padding: 2px 6px;
     border-radius: 4px;
-    background-color: var(--primary-yellow);
-    color: #000000;
-    border: 1px solid #000000;
+    background-color: #334155;
+    color: #f8fafc;
+    border: 1.5px solid var(--card-bg);
     letter-spacing: 0.4px;
 }
 .radio-status-badge {
     font-size: 0.7rem;
-    padding: 2px 7px;
+    font-weight: bold;
+    padding: 2px 8px;
     border-radius: 4px;
-    border: 1px solid var(--card-bg);
+    border: 1.5px solid var(--card-bg);
     letter-spacing: 0.5px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.radio-status-badge.badge-live {
+    background-color: var(--live-green);
+    color: #000000;
+}
+.radio-status-badge.badge-offline {
+    background-color: var(--red-color);
+    color: #ffffff;
+}
+.radio-status-badge.badge-loading {
+    background-color: var(--primary-yellow);
+    color: #000000;
 }
 .radio-body {
     padding: 15px;
@@ -226,10 +250,17 @@ body {
 .radio-station-name {
     font-size: 0.95rem;
     font-weight: bold;
-    color: var(--live-green);
+    color: #f8fafc;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    transition: color 0.2s ease;
+}
+.radio-box.is-playing .radio-station-name {
+    color: var(--live-green);
+}
+.radio-box.is-error .radio-station-name {
+    color: #f87171;
 }
 .radio-station-subtitle {
     font-size: 0.75rem;
@@ -450,7 +481,7 @@ body {
     .radio-box { margin-top: 18px; margin-bottom: 0; border-width: 2px; box-shadow: 4px 4px 0px var(--border-color); }
     .radio-header { padding: 7px 10px; font-size: 0.76rem; }
     .radio-mode-tag { font-size: 0.62rem; }
-    .radio-status-badge { font-size: 0.65rem; }
+    .radio-status-badge { font-size: 0.65rem; padding: 2px 6px; }
     .radio-body { padding: 12px; gap: 10px; }
     .radio-station-name { font-size: 0.84rem; }
     .radio-station-subtitle, .radio-select, .radio-btn-nav { font-size: 0.75rem; }
