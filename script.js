@@ -86,7 +86,7 @@ const DEFAULT_STATIONS = [
     },
     {
         id: 'trirama',
-        name: 'Radio Trirama Lampung',
+        name: 'Trirama Lampung',
         subtitle: '93.1 FM • Lampung',
         type: 'audio',
         url: 'http://i.klikhost.net:8706/;'
