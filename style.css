@@ -47,6 +47,10 @@ body {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+body.modal-open {
+    overflow: hidden;
+}
+
 .payment-card {
     background: var(--card-bg);
     border: 4px solid var(--border-color);
@@ -187,15 +191,6 @@ body {
     border: 1.5px solid var(--card-bg);
     flex-shrink: 0;
 }
-.radio-header .dot-green {
-    background-color: #22c55e;
-}
-.radio-header .dot-red {
-    background-color: var(--red-color);
-}
-.radio-header .dot-yellow {
-    background-color: var(--primary-yellow);
-}
 .radio-mode-tag {
     font-size: 0.68rem;
     padding: 2px 6px;
@@ -212,20 +207,50 @@ body {
     border-radius: 4px;
     border: 1.5px solid var(--card-bg);
     letter-spacing: 0.5px;
-    transition: background-color 0.2s ease, color 0.2s ease;
-}
-.radio-status-badge.badge-live {
-    background-color: var(--live-green);
-    color: #000000;
-}
-.radio-status-badge.badge-offline {
     background-color: var(--red-color);
     color: #ffffff;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
-.radio-status-badge.badge-loading {
-    background-color: var(--primary-yellow);
-    color: #000000;
+
+/* URUTAN STATUS: OFFLINE/ERROR (MERAH) -> LOADING (KUNING) -> LIVE (HIJAU) */
+.radio-header .dot-red,
+.radio-box[data-state="offline"] .radio-header .dot,
+.radio-box[data-state="error"] .radio-header .dot,
+.radio-box.is-error .radio-header .dot {
+    background-color: var(--red-color) !important;
 }
+.radio-status-badge.badge-offline,
+.radio-box[data-state="offline"] .radio-status-badge,
+.radio-box[data-state="error"] .radio-status-badge,
+.radio-box.is-error .radio-status-badge {
+    background-color: var(--red-color) !important;
+    color: #ffffff !important;
+}
+
+.radio-header .dot-yellow,
+.radio-box[data-state="loading"] .radio-header .dot,
+.radio-box.is-loading .radio-header .dot {
+    background-color: var(--primary-yellow) !important;
+}
+.radio-status-badge.badge-loading,
+.radio-box[data-state="loading"] .radio-status-badge,
+.radio-box.is-loading .radio-status-badge {
+    background-color: var(--primary-yellow) !important;
+    color: #000000 !important;
+}
+
+.radio-header .dot-green,
+.radio-box[data-state="playing"] .radio-header .dot,
+.radio-box.is-playing .radio-header .dot {
+    background-color: #22c55e !important;
+}
+.radio-status-badge.badge-live,
+.radio-box[data-state="playing"] .radio-status-badge,
+.radio-box.is-playing .radio-status-badge {
+    background-color: var(--live-green) !important;
+    color: #000000 !important;
+}
+
 .radio-body {
     padding: 15px;
     display: flex;
@@ -295,17 +320,53 @@ body {
     0%, 100% { height: 5px; }
     50% { height: 22px; }
 }
-.radio-select {
+
+/* --- TOMBOL TRIGGER PILIH CHANNEL (PENGGANTI <select> NATIVE) --- */
+.radio-select-btn {
     width: 100%;
-    padding: 8px 10px;
+    padding: 9px 12px;
     font-size: 0.85rem;
     font-weight: bold;
     background-color: var(--card-bg);
     color: var(--text-color);
     border: 2px solid var(--border-color);
     border-radius: 6px;
+    box-shadow: 3px 3px 0px var(--border-color);
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
+.radio-select-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px var(--border-color);
+}
+.radio-select-current {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+.radio-select-prefix {
+    color: #22c55e;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+#radio-select-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.radio-select-arrow {
+    font-size: 0.78rem;
+    flex-shrink: 0;
+    color: var(--text-color);
+}
+
 .radio-controls {
     display: flex;
     align-items: center;
@@ -410,6 +471,205 @@ body {
     flex-shrink: 0;
 }
 
+/* --- MODAL POPUP PILIH STASIUN (BRUTALISM TERMINAL) --- */
+.radio-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10000;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+.radio-modal-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.radio-modal {
+    width: 100%;
+    max-width: 440px;
+    background-color: #0f172a;
+    color: #f8fafc;
+    border: 3px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: 8px 8px 0px var(--border-color);
+    overflow: hidden;
+    transform: translateY(14px) scale(0.97);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.radio-modal-overlay.is-open .radio-modal {
+    transform: translateY(0) scale(1);
+}
+.radio-modal-header {
+    background-color: #1e293b;
+    padding: 10px 14px;
+    border-bottom: 2px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.radio-modal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+.radio-modal-header .dot {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+.radio-modal-title {
+    color: #f8fafc;
+    font-size: 0.82rem;
+    font-weight: bold;
+    margin-left: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.radio-modal-close {
+    background-color: var(--red-color);
+    color: #ffffff;
+    border: 2px solid #000000;
+    border-radius: 4px;
+    box-shadow: 2px 2px 0px #000000;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.radio-modal-close:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px #000000;
+}
+.radio-modal-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.radio-modal-prompt {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: bold;
+}
+.radio-station-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 4px;
+    padding-bottom: 4px;
+}
+.radio-station-item {
+    width: 100%;
+    background-color: #1e293b;
+    color: #f8fafc;
+    border: 2px solid #475569;
+    border-radius: 6px;
+    box-shadow: 3px 3px 0px #000000;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.radio-station-item:hover {
+    border-color: var(--primary-yellow);
+}
+.radio-station-item:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px #000000;
+}
+.radio-station-item.is-selected {
+    border-color: var(--mint-color);
+    background-color: #152b2a;
+}
+.radio-station-item.is-live {
+    border-color: var(--live-green);
+    background-color: #102a1d;
+    box-shadow: 3px 3px 0px var(--live-green);
+}
+.radio-item-left {
+    min-width: 0;
+    flex: 1;
+}
+.radio-item-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+.radio-item-index {
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--primary-yellow);
+    flex-shrink: 0;
+}
+.radio-item-name {
+    font-size: 0.88rem;
+    font-weight: bold;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.radio-station-item.is-live .radio-item-name {
+    color: var(--live-green);
+}
+.radio-item-sub {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.radio-item-badge {
+    font-size: 0.68rem;
+    font-weight: bold;
+    padding: 3px 7px;
+    border-radius: 4px;
+    border: 1.5px solid #000000;
+    background-color: #334155;
+    color: #e2e8f0;
+    flex-shrink: 0;
+    letter-spacing: 0.4px;
+}
+.radio-item-badge.is-active-badge {
+    background-color: var(--mint-color);
+    color: #000000;
+}
+.radio-item-badge.is-loading-badge {
+    background-color: var(--primary-yellow);
+    color: #000000;
+}
+.radio-item-badge.is-live-badge {
+    background-color: var(--live-green);
+    color: #000000;
+}
+.radio-modal-hint {
+    font-size: 0.68rem;
+    color: #94a3b8;
+    text-align: center;
+    border-top: 1px dashed #334155;
+    padding-top: 8px;
+}
+
 /* --- FOOTER TERPISAH --- */
 .footer-container { margin-top: 40px; display: flex; justify-content: center; width: 100%; }
 .footer-box { background-color: var(--card-bg); color: var(--text-color); border: 4px solid var(--border-color); box-shadow: 8px 8px 0px var(--border-color); padding: 15px 35px; font-size: 0.95rem; font-weight: bold; text-align: center; line-height: 1.6; }
@@ -484,9 +744,21 @@ body {
     .radio-status-badge { font-size: 0.65rem; padding: 2px 6px; }
     .radio-body { padding: 12px; gap: 10px; }
     .radio-station-name { font-size: 0.84rem; }
-    .radio-station-subtitle, .radio-select, .radio-btn-nav { font-size: 0.75rem; }
+    .radio-station-subtitle, .radio-select-btn, .radio-btn-nav { font-size: 0.75rem; }
+    .radio-select-btn { padding: 8px 10px; box-shadow: 2px 2px 0px var(--border-color); }
     .radio-btn-main { font-size: 0.8rem; padding: 9px 10px; }
     .radio-btn-nav { padding: 9px 10px; }
+
+    .radio-modal-overlay { padding: 15px; }
+    .radio-modal { box-shadow: 5px 5px 0px var(--border-color); }
+    .radio-modal-header { padding: 8px 12px; }
+    .radio-modal-title { font-size: 0.72rem; }
+    .radio-modal-body { padding: 12px; gap: 10px; }
+    .radio-station-item { padding: 9px 10px; }
+    .radio-item-index { font-size: 0.72rem; }
+    .radio-item-name { font-size: 0.8rem; }
+    .radio-item-sub { font-size: 0.67rem; }
+    .radio-item-badge { font-size: 0.62rem; padding: 2px 6px; }
 
     .footer-container { margin-top: 25px; }
     .footer-box { padding: 12px 25px; font-size: 0.8rem; border-width: 3px; box-shadow: 5px 5px 0px var(--border-color); }
