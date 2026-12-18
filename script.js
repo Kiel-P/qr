@@ -19,7 +19,7 @@ themeToggleBtn.addEventListener('click', () => {
     }
 });
 
-// --- FUNGSI NOTIFIKASI TOAST KUSTOM (Untuk Salin Nomor DANA) ---
+// --- FUNGSI NOTIFIKASI TOAST KUSTOM (Khusus Salin Nomor DANA) ---
 let toastTimer;
 
 function showToast(message) {
@@ -93,7 +93,11 @@ const radioModeTag = document.getElementById('radio-mode-tag');
 const radioStatusText = document.getElementById('radio-status-text');
 const radioStationName = document.getElementById('radio-station-name');
 const radioStationSubtitle = document.getElementById('radio-station-subtitle');
-const radioSelect = document.getElementById('radio-select');
+const radioSelectBtn = document.getElementById('radio-select-btn');
+const radioSelectLabel = document.getElementById('radio-select-label');
+const radioModalOverlay = document.getElementById('radio-modal-overlay');
+const radioModalClose = document.getElementById('radio-modal-close');
+const radioStationList = document.getElementById('radio-station-list');
 const radioPrevBtn = document.getElementById('radio-prev');
 const radioToggleBtn = document.getElementById('radio-toggle');
 const radioNextBtn = document.getElementById('radio-next');
@@ -113,19 +117,87 @@ function getStationDefaultSubtitle(station) {
     return station.subtitle || (station.type === 'hls' ? 'Live • HLS' : 'Live • Audio');
 }
 
-function renderStationOptions() {
-    if (!radioSelect) return;
-    radioSelect.innerHTML = '';
+function renderStationList() {
+    if (!radioStationList) return;
+    radioStationList.innerHTML = '';
+
     stations.forEach((station, idx) => {
-        const option = document.createElement('option');
-        option.value = idx;
-        option.textContent = station.name;
-        radioSelect.appendChild(option);
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'radio-station-item';
+
+        const isSelected = idx === currentStationIndex;
+        if (isSelected) {
+            itemBtn.classList.add('is-selected');
+            if (lastRadioState === 'playing') {
+                itemBtn.classList.add('is-live');
+            }
+        }
+
+        const leftDiv = document.createElement('div');
+        leftDiv.className = 'radio-item-left';
+
+        const topDiv = document.createElement('div');
+        topDiv.className = 'radio-item-top';
+
+        const idxSpan = document.createElement('span');
+        idxSpan.className = 'radio-item-index';
+        idxSpan.textContent = `[${padZero(idx + 1)}]`;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'radio-item-name';
+        nameSpan.textContent = station.name;
+
+        const subDiv = document.createElement('div');
+        subDiv.className = 'radio-item-sub';
+        subDiv.textContent = getStationDefaultSubtitle(station);
+
+        topDiv.appendChild(idxSpan);
+        topDiv.appendChild(nameSpan);
+        leftDiv.appendChild(topDiv);
+        leftDiv.appendChild(subDiv);
+
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'radio-item-badge';
+        if (isSelected && lastRadioState === 'playing') {
+            badgeSpan.classList.add('is-live-badge');
+            badgeSpan.textContent = '● LIVE';
+        } else if (isSelected && lastRadioState === 'loading') {
+            badgeSpan.classList.add('is-loading-badge');
+            badgeSpan.textContent = 'LOAD';
+        } else if (isSelected) {
+            badgeSpan.classList.add('is-active-badge');
+            badgeSpan.textContent = 'AKTIF';
+        } else {
+            badgeSpan.textContent = 'PILIH';
+        }
+
+        itemBtn.appendChild(leftDiv);
+        itemBtn.appendChild(badgeSpan);
+
+        itemBtn.addEventListener('click', () => {
+            switchStation(idx);
+        });
+
+        radioStationList.appendChild(itemBtn);
     });
-    if (currentStationIndex >= stations.length) {
-        currentStationIndex = 0;
-    }
-    radioSelect.value = currentStationIndex;
+}
+
+function openStationModal() {
+    if (!radioModalOverlay) return;
+    renderStationList();
+    radioModalOverlay.classList.add('is-open');
+    radioModalOverlay.setAttribute('aria-hidden', 'false');
+    if (radioSelectBtn) radioSelectBtn.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('modal-open');
+}
+
+function closeStationModal() {
+    if (!radioModalOverlay) return;
+    radioModalOverlay.classList.remove('is-open');
+    radioModalOverlay.setAttribute('aria-hidden', 'true');
+    if (radioSelectBtn) radioSelectBtn.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('modal-open');
 }
 
 function updateStationDisplay() {
@@ -133,42 +205,50 @@ function updateStationDisplay() {
     if (!station) return;
     radioStationName.textContent = station.name;
     radioStationSubtitle.textContent = getStationDefaultSubtitle(station);
-    radioSelect.value = currentStationIndex;
+    if (radioSelectLabel) radioSelectLabel.textContent = station.name;
     radioModeTag.textContent = radioApiAvailable ? 'PROXY' : 'DIRECT';
+    renderStationList();
 }
 
 function updateRadioUI(state) {
     lastRadioState = state;
     radioStatusDot.className = 'dot';
     radioStatusText.className = 'radio-status-badge';
-    radioBox.classList.remove('is-playing', 'is-error');
+    radioBox.classList.remove('is-playing', 'is-loading', 'is-error');
     radioToggleBtn.classList.remove('is-playing', 'is-loading');
 
     if (state === 'playing') {
+        radioBox.setAttribute('data-state', 'playing');
+        radioBox.classList.add('is-playing');
         radioStatusDot.classList.add('dot-green', 'live-pulse');
         radioStatusText.classList.add('badge-live');
         radioStatusText.textContent = 'LIVE';
-        radioBox.classList.add('is-playing');
         radioToggleBtn.classList.add('is-playing');
         radioToggleBtn.innerHTML = '<span class="pause-bars" aria-hidden="true"><span></span><span></span></span> PAUSE';
     } else if (state === 'loading') {
+        radioBox.setAttribute('data-state', 'loading');
+        radioBox.classList.add('is-loading');
         radioStatusDot.classList.add('dot-yellow');
         radioStatusText.classList.add('badge-loading');
         radioStatusText.textContent = 'MEMUAT';
         radioToggleBtn.classList.add('is-loading');
         radioToggleBtn.textContent = '⏳ MEMUAT...';
     } else if (state === 'error') {
+        radioBox.setAttribute('data-state', 'error');
+        radioBox.classList.add('is-error');
         radioStatusDot.classList.add('dot-red');
         radioStatusText.classList.add('badge-offline');
         radioStatusText.textContent = 'OFFLINE';
-        radioBox.classList.add('is-error');
         radioToggleBtn.textContent = '▶ COBA LAGI';
     } else {
+        radioBox.setAttribute('data-state', 'offline');
         radioStatusDot.classList.add('dot-red');
         radioStatusText.classList.add('badge-offline');
         radioStatusText.textContent = 'OFFLINE';
         radioToggleBtn.textContent = '▶ PLAY';
     }
+
+    renderStationList();
 }
 
 function destroyHls() {
@@ -217,10 +297,11 @@ async function detectRadioProxy() {
             });
             const foundIdx = stations.findIndex((s) => s.id === currentId);
             currentStationIndex = foundIdx >= 0 ? foundIdx : 0;
-            renderStationOptions();
             radioModeTag.textContent = 'PROXY';
             if (lastRadioState !== 'error') {
                 updateStationDisplay();
+            } else {
+                renderStationList();
             }
         }
     } catch (err) {
@@ -365,9 +446,16 @@ function stopRadio() {
 }
 
 function switchStation(index) {
+    const targetIndex = (index + stations.length) % stations.length;
+    closeStationModal();
+
+    if (targetIndex === currentStationIndex && lastRadioState !== 'error') {
+        return;
+    }
+
     const shouldAutoPlay = isUserPlaying || lastRadioState === 'error';
     playSessionId++;
-    currentStationIndex = (index + stations.length) % stations.length;
+    currentStationIndex = targetIndex;
     updateStationDisplay();
 
     if (shouldAutoPlay) {
@@ -379,9 +467,7 @@ function switchStation(index) {
 }
 
 function initRadio() {
-    if (!radioSelect || !radioAudio) return;
-
-    renderStationOptions();
+    if (!radioSelectBtn || !radioAudio) return;
 
     const savedVolume = localStorage.getItem('radioVolume');
     const parsedVol = parseInt(savedVolume, 10);
@@ -403,9 +489,34 @@ radioToggleBtn.addEventListener('click', () => {
     }
 });
 
+radioSelectBtn.addEventListener('click', () => {
+    if (radioModalOverlay && radioModalOverlay.classList.contains('is-open')) {
+        closeStationModal();
+    } else {
+        openStationModal();
+    }
+});
+
+if (radioModalClose) {
+    radioModalClose.addEventListener('click', closeStationModal);
+}
+
+if (radioModalOverlay) {
+    radioModalOverlay.addEventListener('click', (e) => {
+        if (e.target === radioModalOverlay) {
+            closeStationModal();
+        }
+    });
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && radioModalOverlay && radioModalOverlay.classList.contains('is-open')) {
+        closeStationModal();
+    }
+});
+
 radioPrevBtn.addEventListener('click', () => switchStation(currentStationIndex - 1));
 radioNextBtn.addEventListener('click', () => switchStation(currentStationIndex + 1));
-radioSelect.addEventListener('change', (e) => switchStation(parseInt(e.target.value, 10)));
 
 radioVolumeSlider.addEventListener('input', (e) => {
     const vol = parseInt(e.target.value, 10);
