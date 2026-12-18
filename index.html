@@ -80,7 +80,7 @@
         </div>
 
         <!-- Widget Radio FM Streaming (Di bawah SATU QRIS UNTUK SEMUA) -->
-        <div class="radio-box" id="radio-box">
+        <div class="radio-box" id="radio-box" data-state="offline">
             <div class="radio-header">
                 <div class="radio-header-left">
                     <span class="dot dot-red" id="radio-status-dot"></span>
@@ -106,8 +106,14 @@
                     </div>
                 </div>
 
-                <!-- Pilihan Stasiun (otomatis disinkronkan dengan bot.js jika proxy aktif) -->
-                <select id="radio-select" class="radio-select" aria-label="Pilih Stasiun Radio"></select>
+                <!-- Trigger Popup Pilihan Stasiun Kustom (Gaya Brutalism Terminal) -->
+                <button type="button" id="radio-select-btn" class="radio-select-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="radio-modal-overlay">
+                    <span class="radio-select-current">
+                        <span class="radio-select-prefix">&gt;_</span>
+                        <span id="radio-select-label">Gen FM 98.7</span>
+                    </span>
+                    <span class="radio-select-arrow">[▼]</span>
+                </button>
 
                 <!-- Tombol Kontrol -->
                 <div class="radio-controls">
@@ -134,6 +140,28 @@
         <div class="footer-box">
             &copy;2026 // KIHEO<br>
             LAMPUNG, INDONESIA
+        </div>
+    </div>
+
+    <!-- POPUP PILIH STASIUN RADIO (BRUTALISM TERMINAL) -->
+    <div id="radio-modal-overlay" class="radio-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="radio-modal-title" aria-hidden="true">
+        <div class="radio-modal">
+            <div class="radio-modal-header">
+                <div class="radio-modal-header-left">
+                    <span class="dot dot-red"></span>
+                    <span class="dot dot-yellow"></span>
+                    <span class="dot dot-green"></span>
+                    <span class="radio-modal-title" id="radio-modal-title">root@kiheo:$ ./pilih_channel</span>
+                </div>
+                <button type="button" id="radio-modal-close" class="radio-modal-close" aria-label="Tutup popup">X</button>
+            </div>
+            <div class="radio-modal-body">
+                <div class="radio-modal-prompt"><span class="text-green">$</span> ls ./channel_radio/</div>
+                <div id="radio-station-list" class="radio-station-list">
+                    <!-- Daftar channel dirender otomatis oleh script.js -->
+                </div>
+                <div class="radio-modal-hint">Ketuk channel untuk pindah langsung • ESC</div>
+            </div>
         </div>
     </div>
 
