@@ -72,7 +72,7 @@ const normalizedApiBase = RADIO_API_BASE.trim().replace(/\/+$/, '');
 const DEFAULT_STATIONS = [
     {
         id: 'genfm',
-        name: 'Gen FM 98.7',
+        name: 'Gen FM Jakarta',
         subtitle: 'Hits & Pop • HLS',
         type: 'hls',
         url: 'http://103.246.184.62:1935/noice_genfm/genfm/playlist.m3u8'
