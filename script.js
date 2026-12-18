@@ -83,8 +83,23 @@ const DEFAULT_STATIONS = [
         subtitle: '101.4 FM • Lagu Indonesia',
         type: 'audio',
         url: 'https://stream.radiojar.com/4ywdgup3bnzuv'
+    },
+    {
+        id: 'trirama',
+        name: 'Radio Trirama Lampung',
+        subtitle: '93.1 FM • Lampung',
+        type: 'audio',
+        url: 'http://i.klikhost.net:8706/;'
+    },
+    {
+        id: 'gensby',
+        name: 'Gen FM Surabaya',
+        subtitle: '103.1 FM • Hits & Pop • HLS',
+        type: 'hls',
+        url: 'http://103.246.184.62:1935/noice_genfmsby/gensbyic.stream/playlist.m3u8'
     }
 ];
+
 
 const radioBox = document.getElementById('radio-box');
 const radioAudio = document.getElementById('radio-audio');
