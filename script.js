@@ -73,7 +73,7 @@ const DEFAULT_STATIONS = [
     {
         id: 'genfm',
         name: 'Gen FM Jakarta',
-        subtitle: 'Hits & Pop • HLS',
+        subtitle: '98.9 FM • Hits & Pop',
         type: 'hls',
         url: 'http://103.246.184.62:1935/noice_genfm/genfm/playlist.m3u8'
     },
@@ -94,7 +94,7 @@ const DEFAULT_STATIONS = [
     {
         id: 'gensby',
         name: 'Gen FM Surabaya',
-        subtitle: '103.1 FM • Hits & Pop • HLS',
+        subtitle: '103.1 FM • Hits & Pop',
         type: 'hls',
         url: 'http://103.246.184.62:1935/noice_genfmsby/gensbyic.stream/playlist.m3u8'
     }
