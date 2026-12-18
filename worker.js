@@ -1,9 +1,12 @@
+const BOT_PROXY_BASE = 'https://mail.kiheo.biz.id';
+
 const RADIO_STATIONS = [
     {
         id: 'genfm',
         name: 'Gen FM Jakarta',
         subtitle: '98.7 FM • Hits & Pop • HLS',
         type: 'hls',
+        viaBot: true,
         url: 'http://103.246.184.62:1935/noice_genfm/genfm/playlist.m3u8'
     },
     {
@@ -11,6 +14,7 @@ const RADIO_STATIONS = [
         name: 'iSwara Jakarta',
         subtitle: '101.4 FM • Lagu Indonesia',
         type: 'audio',
+        viaBot: false,
         url: 'https://stream.radiojar.com/4ywdgup3bnzuv'
     },
     {
@@ -18,6 +22,7 @@ const RADIO_STATIONS = [
         name: 'Radio Trirama Lampung',
         subtitle: '93.1 FM • Lampung',
         type: 'audio',
+        viaBot: false,
         url: 'http://i.klikhost.net:8706/;'
     },
     {
@@ -25,6 +30,7 @@ const RADIO_STATIONS = [
         name: 'Gen FM Surabaya',
         subtitle: '103.1 FM • Hits & Pop • HLS',
         type: 'hls',
+        viaBot: true,
         url: 'http://103.246.184.62:1935/noice_genfmsby/gensbyic.stream/playlist.m3u8'
     }
 ];
@@ -41,27 +47,9 @@ function getStation(id) {
     return RADIO_STATIONS.find((s) => s.id.toLowerCase() === key) || null;
 }
 
-function rewritePlaylist(text, baseUrl, stationId) {
-    const stParam = encodeURIComponent(stationId);
-    return text.split(/\r?\n/).map((rawLine) => {
-        const line = rawLine.trim();
-        if (!line) return rawLine;
-
-        const toProxy = (uri) => {
-            const abs = new URL(uri, baseUrl).href;
-            if (/\.m3u8(\?|$)/i.test(abs)) {
-                return `/api/radio/hls.m3u8?station=${stParam}&src=${encodeURIComponent(abs)}`;
-            }
-            return `/api/radio/seg?src=${encodeURIComponent(abs)}`;
-        };
-
-        if (line.startsWith('#')) {
-            return rawLine.replace(/URI="([^"]+)"/gi, (m, uri) => {
-                try { return `URI="${toProxy(uri)}"`; } catch { return m; }
-            });
-        }
-        try { return toProxy(line); } catch { return rawLine; }
-    }).join('\n');
+function rewriteBotPlaylist(text) {
+    // Arahkan URL segmen & sub-playlist milik bot.js agar tetap lewat worker.js (kiheo.biz.id)
+    return text.replace(/\/api\/radio\/(hls\.m3u8|seg)\?/g, '/api/radio/$1?');
 }
 
 export default {
@@ -91,26 +79,24 @@ export default {
                 });
             }
 
-            // 2. Proxy Playlist HLS (.m3u8)
+            // 2. Proxy Playlist HLS (.m3u8) -> diteruskan ke bot.js (bebas batas port 1935)
             if (route === 'hls.m3u8') {
                 const station = getStation(url.searchParams.get('station'));
                 if (!station || station.type !== 'hls') {
                     return new Response('Stasiun HLS tidak ditemukan', { status: 404, headers: CORS_HEADERS });
                 }
 
-                const srcParam = url.searchParams.get('src');
-                const targetUrl = srcParam ? srcParam : station.url;
+                const targetUrl = `${BOT_PROXY_BASE}/api/radio/hls.m3u8${url.search}`;
 
                 try {
                     const upstream = await fetch(targetUrl, {
                         headers: { 'User-Agent': 'Mozilla/5.0' }
                     });
                     if (!upstream.ok) {
-                        return new Response(`Playlist HTTP ${upstream.status}`, { status: 502, headers: CORS_HEADERS });
+                        return new Response(`Bot Playlist HTTP ${upstream.status}`, { status: 502, headers: CORS_HEADERS });
                     }
                     const body = await upstream.text();
-                    const rewritten = rewritePlaylist(body, upstream.url || targetUrl, station.id);
-                    return new Response(rewritten, {
+                    return new Response(rewriteBotPlaylist(body), {
                         headers: {
                             'Content-Type': 'application/vnd.apple.mpegurl; charset=utf-8',
                             'Cache-Control': 'no-store',
@@ -118,23 +104,25 @@ export default {
                         }
                     });
                 } catch (err) {
-                    return new Response(`Gagal ambil playlist: ${err.message}`, { status: 502, headers: CORS_HEADERS });
+                    return new Response(`Gagal konek bot.js: ${err.message}`, { status: 502, headers: CORS_HEADERS });
                 }
             }
 
-            // 3. Proxy Segmen Audio HLS (.aac / .ts)
+            // 3. Proxy Segmen Audio HLS (.aac / .ts) -> diteruskan ke bot.js
             if (route === 'seg') {
                 const srcParam = url.searchParams.get('src');
                 if (!srcParam) {
                     return new Response('Parameter src kosong', { status: 400, headers: CORS_HEADERS });
                 }
 
+                const targetUrl = `${BOT_PROXY_BASE}/api/radio/seg${url.search}`;
+
                 try {
-                    const upstream = await fetch(srcParam, {
+                    const upstream = await fetch(targetUrl, {
                         headers: { 'User-Agent': 'Mozilla/5.0' }
                     });
                     if (!upstream.ok) {
-                        return new Response(`Segmen HTTP ${upstream.status}`, { status: 502, headers: CORS_HEADERS });
+                        return new Response(`Bot Segmen HTTP ${upstream.status}`, { status: 502, headers: CORS_HEADERS });
                     }
                     return new Response(upstream.body, {
                         headers: {
@@ -144,7 +132,7 @@ export default {
                         }
                     });
                 } catch (err) {
-                    return new Response(`Gagal ambil segmen: ${err.message}`, { status: 502, headers: CORS_HEADERS });
+                    return new Response(`Gagal ambil segmen dari bot.js: ${err.message}`, { status: 502, headers: CORS_HEADERS });
                 }
             }
 
