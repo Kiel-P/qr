@@ -19,7 +19,7 @@ themeToggleBtn.addEventListener('click', () => {
     }
 });
 
-// --- FUNGSI NOTIFIKASI TOAST KUSTOM ---
+// --- FUNGSI NOTIFIKASI TOAST KUSTOM (Untuk Salin Nomor DANA) ---
 let toastTimer;
 
 function showToast(message) {
@@ -64,7 +64,7 @@ setInterval(updateClock, 1000);
 // --- SCRIPT RADIO FM (SINKRON DENGAN PROXY bot.js) ---
 // Biarkan kosong '' jika halaman ini satu server dengan bot.js.
 // Jika halaman pembayaran beda domain dari bot.js, isi URL Tunnel bot.js,
-// contoh: 'https://mail.kiheo.biz.id' (lalu tambahkan header CORS di bot.js).
+// contoh: 'https://mail.kiheo.biz.id' (dengan header CORS di bot.js).
 const RADIO_API_BASE = '';
 const normalizedApiBase = RADIO_API_BASE.trim().replace(/\/+$/, '');
 
@@ -103,9 +103,15 @@ const radioVolumeLabel = document.getElementById('radio-volume-label');
 let stations = DEFAULT_STATIONS.slice();
 let currentStationIndex = 0;
 let isUserPlaying = false;
+let lastRadioState = 'idle';
 let radioApiAvailable = false;
 let hlsInstance = null;
 let playSessionId = 0;
+
+function getStationDefaultSubtitle(station) {
+    if (!station) return '';
+    return station.subtitle || (station.type === 'hls' ? 'Live • HLS' : 'Live • Audio');
+}
 
 function renderStationOptions() {
     if (!radioSelect) return;
@@ -126,33 +132,40 @@ function updateStationDisplay() {
     const station = stations[currentStationIndex];
     if (!station) return;
     radioStationName.textContent = station.name;
-    radioStationSubtitle.textContent = station.subtitle || (station.type === 'hls' ? 'Live • HLS' : 'Live • Audio');
+    radioStationSubtitle.textContent = getStationDefaultSubtitle(station);
     radioSelect.value = currentStationIndex;
     radioModeTag.textContent = radioApiAvailable ? 'PROXY' : 'DIRECT';
 }
 
 function updateRadioUI(state) {
+    lastRadioState = state;
     radioStatusDot.className = 'dot';
-    radioBox.classList.remove('is-playing');
+    radioStatusText.className = 'radio-status-badge';
+    radioBox.classList.remove('is-playing', 'is-error');
     radioToggleBtn.classList.remove('is-playing', 'is-loading');
 
     if (state === 'playing') {
-        radioStatusDot.classList.add('dot-green');
+        radioStatusDot.classList.add('dot-green', 'live-pulse');
+        radioStatusText.classList.add('badge-live');
         radioStatusText.textContent = 'LIVE';
         radioBox.classList.add('is-playing');
         radioToggleBtn.classList.add('is-playing');
         radioToggleBtn.innerHTML = '<span class="pause-bars" aria-hidden="true"><span></span><span></span></span> PAUSE';
     } else if (state === 'loading') {
         radioStatusDot.classList.add('dot-yellow');
+        radioStatusText.classList.add('badge-loading');
         radioStatusText.textContent = 'MEMUAT';
         radioToggleBtn.classList.add('is-loading');
         radioToggleBtn.textContent = '⏳ MEMUAT...';
     } else if (state === 'error') {
         radioStatusDot.classList.add('dot-red');
-        radioStatusText.textContent = 'ERROR';
+        radioStatusText.classList.add('badge-offline');
+        radioStatusText.textContent = 'OFFLINE';
+        radioBox.classList.add('is-error');
         radioToggleBtn.textContent = '▶ COBA LAGI';
     } else {
-        radioStatusDot.classList.add('dot-off');
+        radioStatusDot.classList.add('dot-red');
+        radioStatusText.classList.add('badge-offline');
         radioStatusText.textContent = 'OFFLINE';
         radioToggleBtn.textContent = '▶ PLAY';
     }
@@ -172,7 +185,7 @@ function destroyHls() {
 async function detectRadioProxy() {
     if (window.location.protocol === 'file:' && !normalizedApiBase) {
         radioApiAvailable = false;
-        updateStationDisplay();
+        radioModeTag.textContent = 'DIRECT';
         return;
     }
 
@@ -205,11 +218,14 @@ async function detectRadioProxy() {
             const foundIdx = stations.findIndex((s) => s.id === currentId);
             currentStationIndex = foundIdx >= 0 ? foundIdx : 0;
             renderStationOptions();
-            updateStationDisplay();
+            radioModeTag.textContent = 'PROXY';
+            if (lastRadioState !== 'error') {
+                updateStationDisplay();
+            }
         }
     } catch (err) {
         radioApiAvailable = false;
-        updateStationDisplay();
+        radioModeTag.textContent = 'DIRECT';
     } finally {
         if (timer) clearTimeout(timer);
     }
@@ -229,16 +245,20 @@ function getStreamSource(station) {
 function resetMediaElement() {
     destroyHls();
     radioAudio.pause();
-    radioAudio.removeAttribute('src');
-    radioAudio.load();
+    if (radioAudio.hasAttribute('src')) {
+        radioAudio.removeAttribute('src');
+        radioAudio.load();
+    }
 }
 
-function failPlayback(sessionId, message) {
+function failPlayback(sessionId, shortNote) {
     if (sessionId !== playSessionId) return;
     isUserPlaying = false;
     resetMediaElement();
     updateRadioUI('error');
-    if (message) showToast(message);
+    if (shortNote && radioStationSubtitle) {
+        radioStationSubtitle.textContent = shortNote;
+    }
 }
 
 function playRadio() {
@@ -248,20 +268,18 @@ function playRadio() {
     const mySession = ++playSessionId;
     resetMediaElement();
     isUserPlaying = true;
+    radioStationSubtitle.textContent = getStationDefaultSubtitle(station);
     updateRadioUI('loading');
 
     const source = getStreamSource(station);
     if (!source.url) {
-        failPlayback(mySession, `URL stream untuk <b>${station.name}</b> belum tersedia.`);
+        failPlayback(mySession, 'URL stream belum tersedia');
         return;
     }
 
     // Jika halaman HTTPS mencoba memutar Gen FM HTTP langsung tanpa proxy bot.js
     if (!source.viaProxy && window.location.protocol === 'https:' && /^http:\/\//i.test(source.url)) {
-        failPlayback(
-            mySession,
-            `<b>${station.name}</b> memakai HTTP & HLS sehingga butuh proxy <b>bot.js</b>.<br><br>Isi <b>RADIO_API_BASE</b> di <b>script.js</b> atau pilih <b>iSwara Jakarta</b>.`
-        );
+        failPlayback(mySession, 'Butuh proxy bot.js (HTTP HLS)');
         return;
     }
 
@@ -283,7 +301,7 @@ function playRadio() {
                 if (p !== undefined) {
                     p.catch((err) => {
                         console.error('Gagal play HLS:', err);
-                        failPlayback(mySession, `Gagal memutar <b>${station.name}</b>.<br>Ketuk tombol Play kembali.`);
+                        failPlayback(mySession, 'Gagal memutar • tekan Coba Lagi');
                     });
                 }
             });
@@ -301,7 +319,7 @@ function playRadio() {
                     hlsInstance.recoverMediaError();
                     return;
                 }
-                failPlayback(mySession, `Stream <b>${station.name}</b> tidak dapat dimuat.<br>Pastikan proxy <b>bot.js</b> aktif atau coba <b>iSwara Jakarta</b>.`);
+                failPlayback(mySession, 'Stream tidak dapat dimuat');
             });
 
             hlsInstance.loadSource(source.url);
@@ -316,13 +334,13 @@ function playRadio() {
             if (p !== undefined) {
                 p.catch((err) => {
                     console.error('Gagal play native HLS:', err);
-                    failPlayback(mySession, `Gagal memutar <b>${station.name}</b> di browser ini.`);
+                    failPlayback(mySession, 'Gagal memutar HLS di browser ini');
                 });
             }
             return;
         }
 
-        failPlayback(mySession, `Browser ini tidak mendukung HLS (.m3u8).<br>Silakan pindah ke <b>iSwara Jakarta</b>.`);
+        failPlayback(mySession, 'Browser tidak mendukung HLS (.m3u8)');
         return;
     }
 
@@ -333,7 +351,7 @@ function playRadio() {
     if (playPromise !== undefined) {
         playPromise.catch((err) => {
             console.error('Gagal memutar radio audio:', err);
-            failPlayback(mySession, `Gagal memutar <b>${station.name}</b>.<br>Pastikan koneksi internet aktif.`);
+            failPlayback(mySession, 'Gagal memutar stream audio');
         });
     }
 }
@@ -342,14 +360,21 @@ function stopRadio() {
     playSessionId++;
     isUserPlaying = false;
     resetMediaElement();
+    updateStationDisplay();
     updateRadioUI('idle');
 }
 
 function switchStation(index) {
+    const shouldAutoPlay = isUserPlaying || lastRadioState === 'error';
+    playSessionId++;
     currentStationIndex = (index + stations.length) % stations.length;
     updateStationDisplay();
-    if (isUserPlaying) {
+
+    if (shouldAutoPlay) {
         playRadio();
+    } else {
+        resetMediaElement();
+        updateRadioUI('idle');
     }
 }
 
@@ -390,7 +415,10 @@ radioVolumeSlider.addEventListener('input', (e) => {
 });
 
 radioAudio.addEventListener('playing', () => {
-    if (isUserPlaying) updateRadioUI('playing');
+    if (isUserPlaying) {
+        radioStationSubtitle.textContent = getStationDefaultSubtitle(stations[currentStationIndex]);
+        updateRadioUI('playing');
+    }
 });
 
 radioAudio.addEventListener('waiting', () => {
@@ -398,9 +426,9 @@ radioAudio.addEventListener('waiting', () => {
 });
 
 radioAudio.addEventListener('error', () => {
-    if (isUserPlaying && radioAudio.getAttribute('src')) {
-        const station = stations[currentStationIndex];
-        failPlayback(playSessionId, `Koneksi stream <b>${station ? station.name : 'radio'}</b> terputus.`);
+    const srcAttr = radioAudio.getAttribute('src');
+    if (isUserPlaying && srcAttr && srcAttr.trim() !== '') {
+        failPlayback(playSessionId, 'Koneksi stream terputus');
     }
 });
 
